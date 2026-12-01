@@ -1,0 +1,43 @@
+{
+  "orientation": "coronal",
+  "species": "mouse",
+  "bitdepth": 16,
+  "thickness": 20,
+  "nchannels": 1,
+  "resx": 0.92,
+  "resy": 0.92,
+  "series": [
+    {
+      "name": "DAPI",
+      "seriesID": 1,
+      "match": {
+        "regex": "(^|[^0-9])405([^0-9]|$)"
+      },
+      "sectionRegex": "slice(\\d+)|_(\\d+)(?=\\.[^.]+$)"
+    },
+    {
+      "name": "FP",
+      "seriesID": 2,
+      "match": {
+        "regex": "(^|[^0-9])488([^0-9]|$)"
+      },
+      "sectionRegex": "slice(\\d+)|_(\\d+)(?=\\.[^.]+$)"
+    },
+    {
+      "name": "Barcode 1",
+      "seriesID": 3,
+      "match": {
+        "regex": "(^|[^0-9])555([^0-9]|$)"
+      },
+      "sectionRegex": "slice(\\d+)|_(\\d+)(?=\\.[^.]+$)"
+    },
+    {
+      "name": "Barcode 2",
+      "seriesID": 4,
+      "match": {
+        "regex": "(^|[^0-9])640([^0-9]|$)"
+      },
+      "sectionRegex": "slice(\\d+)|_(\\d+)(?=\\.[^.]+$)"
+    }
+  ]
+}

@@ -1,0 +1,8 @@
+__pycache__/
+*.py[cod]
+*.bak
+*.report.json
+.DS_Store
+
+# Optional: uncomment if you don't want generated outputs committed
+# seriesset-dashboard/outputs/*.json

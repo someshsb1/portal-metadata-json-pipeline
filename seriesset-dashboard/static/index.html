@@ -1,0 +1,458 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Seriesset Generator</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="topbar-inner">
+        <div class="brand">
+          <div class="brand-mark" aria-hidden="true">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 2L2 7l10 5 10-5-10-5z"/>
+              <path d="M2 17l10 5 10-5"/>
+              <path d="M2 12l10 5 10-5"/>
+            </svg>
+          </div>
+          <div>
+            <div class="brand-title">Seriesset Generator</div>
+            <div class="brand-sub">BrainViewer JSON &amp; Datacard Studio</div>
+          </div>
+        </div>
+
+        <nav id="top-steps" class="top-steps hidden" aria-label="Workflow steps">
+          <a class="step-link" href="#step-scan"><span class="step-num">1</span> Source</a>
+          <a class="step-link" href="#step-meta"><span class="step-num">2</span> Metadata</a>
+          <a class="step-link" href="#step-datacard"><span class="step-num">3</span> Datacard</a>
+          <a class="step-link" href="#step-sections"><span class="step-num">4</span> Sections</a>
+          <a class="step-link" href="#step-save"><span class="step-num">5</span> Save</a>
+        </nav>
+      </div>
+    </header>
+
+    <div id="toast-container" class="toast-container"></div>
+
+    <main class="main-content">
+      <!-- STEP 1: FOLDER & SETTINGS -->
+      <section id="step-scan" class="card hero-card">
+        <div class="card-header hero-header">
+          <div class="title-block">
+            <span class="step-pill">Step 1</span>
+            <div>
+              <h2>Brain Images Folder (NFS)</h2>
+              <p class="muted small">Auto-detects series, picks <code>*_lossy.jp2</code> (or <code>.jp2</code> fallback), and chooses latest rescans.</p>
+            </div>
+          </div>
+          <div class="action-row">
+            <label class="btn btn-ghost btn-sm upload-btn" title="Load an existing seriesset*.json to edit presets, metadata, or hidden sections">
+              Load Existing JSON
+              <input id="ss-upload" type="file" accept=".json" hidden />
+            </label>
+            <button id="btn-reset-all" class="btn btn-ghost btn-sm" title="Clear current brain and reset options">Clear</button>
+          </div>
+        </div>
+
+        <div class="scan-bar">
+          <div class="input-group scan-input-wrap">
+            <input id="scan-input-dir" type="text" placeholder="/nfs/data/main/M38/main/mba_converted_imaging_data/PMD3668/PMD3668/" />
+            <button id="btn-browse-input" class="btn btn-secondary">Browse</button>
+            <button id="btn-smart-scan" class="btn btn-primary">Scan Folder</button>
+          </div>
+        </div>
+
+        <div class="subpanel form-grid-4">
+          <div class="field">
+            <label for="opt-seriesset-id">seriessetID</label>
+            <input id="opt-seriesset-id" type="text" placeholder="Auto (folder name)" />
+          </div>
+          <div class="field">
+            <label for="opt-web-root">BrainViewer Path Prefix</label>
+            <input id="opt-web-root" type="text" placeholder="/brainimg/&lt;brain&gt;/" />
+          </div>
+          <div class="field">
+            <label for="opt-thumb-ext">Thumbnail Format <span id="thumb-found-hint" class="muted"></span></label>
+            <select id="opt-thumb-ext">
+              <option value="auto">Auto (use what is found)</option>
+              <option value=".jpg">.jpg</option>
+              <option value=".png">.png</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="opt-thumb-dir">Extra Thumbnail Folder (optional)</label>
+            <div class="input-group">
+              <input id="opt-thumb-dir" type="text" placeholder="Same folder by default" />
+              <button id="btn-browse-thumb" class="btn btn-ghost btn-sm">Browse</button>
+            </div>
+          </div>
+        </div>
+
+        <div id="scan-progress" class="progress-wrap hidden">
+          <div class="progress-track"><div id="scan-progress-bar" class="progress-fill" style="width:0%"></div></div>
+          <span id="scan-progress-msg" class="small muted"></span>
+        </div>
+      </section>
+
+      <!-- EMPTY STATE -->
+      <section id="empty-state" class="card empty-state">
+        <div class="empty-icon" aria-hidden="true">
+          <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/>
+          </svg>
+        </div>
+        <h3>Ready to build a BrainViewer Seriesset</h3>
+        <p class="muted">Paste an NFS brain directory path above and click <strong>Scan Folder</strong>, or load an existing <code>seriesset*.json</code> to edit.</p>
+        <div class="empty-tips">
+          <span class="tip-pill">Smart lossy / rescan selection</span>
+          <span class="tip-pill">Click-to-zoom QA lightbox</span>
+          <span class="tip-pill">Linked Datacard + AP/ML/SI</span>
+          <span class="tip-pill">Atomic .bak save protection</span>
+        </div>
+      </section>
+
+      <!-- WORKSPACE AFTER SCAN -->
+      <section id="workspace" class="hidden">
+        <!-- Summary & Series Selector -->
+        <div class="workspace-overview card">
+          <div class="summary-strip">
+            <div class="summary-label small muted">Scan Summary</div>
+            <div id="scan-badges" class="action-row"></div>
+          </div>
+          <div id="scan-warnings" class="warn-banner hidden"></div>
+          <div class="series-bar">
+            <div class="small muted">Series</div>
+            <div id="series-pills" class="series-pills"></div>
+          </div>
+        </div>
+
+        <!-- STEP 2: METADATA & COLOR PRESET -->
+        <div id="step-meta" class="grid-2">
+          <div class="card">
+            <div class="card-header">
+              <div class="title-block">
+                <span class="step-pill">Step 2</span>
+                <h2>Metadata &mdash; <span id="cur-series-title" class="accent-text">Series</span></h2>
+              </div>
+              <button id="btn-copy-meta-all" class="btn btn-ghost btn-sm">Apply to all series</button>
+            </div>
+            <div class="form-grid-3">
+              <div class="field"><label for="ed-seriessetID">seriessetID</label><input id="ed-seriessetID" type="text" /></div>
+              <div class="field"><label for="ed-seriestypeName">Series Name</label><input id="ed-seriestypeName" type="text" /></div>
+              <div class="field"><label for="ed-seriesID">Series ID</label><input id="ed-seriesID" type="number" min="1" step="1" class="num-input" /></div>
+              <div class="field">
+                <label for="ed-orientation">Orientation</label>
+                <select id="ed-orientation">
+                  <option value="coronal">coronal</option>
+                  <option value="sagittal">sagittal</option>
+                  <option value="transverse">transverse</option>
+                </select>
+              </div>
+              <div class="field"><label for="ed-species">Species</label><input id="ed-species" type="text" /></div>
+              <div class="field"><label for="ed-bitdepth">Bit Depth</label><input id="ed-bitdepth" type="number" min="1" step="1" class="num-input" /></div>
+              <div class="field"><label for="ed-thickness">Thickness (&mu;m)</label><input id="ed-thickness" type="number" min="0.01" step="any" class="num-input" /></div>
+              <div class="field"><label for="ed-nchannels">Channels</label><input id="ed-nchannels" type="number" min="1" step="1" class="num-input" /></div>
+              <div class="field">
+                <label>Res X / Y (&mu;m/px)</label>
+                <div class="input-pair">
+                  <input id="ed-resx" type="number" min="0.001" step="any" class="num-input" />
+                  <input id="ed-resy" type="number" min="0.001" step="any" class="num-input" />
+                </div>
+              </div>
+              <div class="field span-3"><label for="ed-postfilepath">postfilepath</label><input id="ed-postfilepath" type="text" class="mono-input" /></div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <h2>Color Preset</h2>
+              <button id="btn-copy-cp-all" class="btn btn-ghost btn-sm">Apply to all series</button>
+            </div>
+            <div class="preset-section">
+              <div class="small muted" style="margin-bottom:6px;">Quick Presets</div>
+              <div class="chip-row">
+                <button class="chip" data-cp-quick="rgb255">RGB 0&ndash;255</button>
+                <button class="chip" data-cp-quick="rgb4000">Fluoro 0&ndash;4000</button>
+                <button class="chip" data-cp-quick="gray2000">Gray 0&ndash;2000</button>
+                <button class="chip" data-cp-quick="gray45000">Gray 0&ndash;45000</button>
+              </div>
+            </div>
+            <div class="form-grid" style="margin-top:12px;">
+              <div class="field">
+                <label for="ed-cp-mode">Mode</label>
+                <select id="ed-cp-mode">
+                  <option value="rgb">rgb</option>
+                  <option value="grayscale">grayscale</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="ed-cp-gamma">Gamma</label>
+                <input id="ed-cp-gamma" type="number" min="0.01" step="0.1" value="1" class="num-input" />
+              </div>
+              <div id="ed-cp-gray-wrap" class="field span-2 hidden">
+                <label>Gray Range (min / max)</label>
+                <div class="input-pair">
+                  <input id="ed-cp-gray-min" type="number" step="any" class="num-input" />
+                  <input id="ed-cp-gray-max" type="number" step="any" class="num-input" />
+                </div>
+              </div>
+              <div id="ed-cp-rgb-wrap" class="field span-2">
+                <div class="form-grid-3">
+                  <div class="field channel-box ch-red">
+                    <label><span class="ch-dot red"></span>Red min / max</label>
+                    <div class="input-pair"><input id="ed-cp-red-min" type="number" step="any" class="num-input" /><input id="ed-cp-red-max" type="number" step="any" class="num-input" /></div>
+                  </div>
+                  <div class="field channel-box ch-green">
+                    <label><span class="ch-dot green"></span>Green min / max</label>
+                    <div class="input-pair"><input id="ed-cp-green-min" type="number" step="any" class="num-input" /><input id="ed-cp-green-max" type="number" step="any" class="num-input" /></div>
+                  </div>
+                  <div class="field channel-box ch-blue">
+                    <label><span class="ch-dot blue"></span>Blue min / max</label>
+                    <div class="input-pair"><input id="ed-cp-blue-min" type="number" step="any" class="num-input" /><input id="ed-cp-blue-max" type="number" step="any" class="num-input" /></div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- STEP 3: DATACARD -->
+        <div id="step-datacard" class="card">
+          <div class="card-header">
+            <div class="action-row">
+              <span class="step-pill">Step 3</span>
+              <h2>Datacard JSON</h2>
+              <label class="checkbox pill-check"><input id="dc-enabled" type="checkbox" checked /> Include datacard</label>
+            </div>
+            <div class="action-row">
+              <label class="btn btn-ghost btn-sm upload-btn">
+                Load Datacard
+                <input id="dc-upload" type="file" accept=".json" hidden />
+              </label>
+              <button id="btn-add-inj" class="btn btn-secondary btn-sm">+ Add Injection</button>
+            </div>
+          </div>
+
+          <div id="dc-body">
+            <div class="form-grid-5">
+              <div class="field"><label for="dc-internal-id">internal_id</label><input id="dc-internal-id" type="text" placeholder="PMD3149" /></div>
+              <div class="field"><label for="dc-num-sections">num_sections</label><input id="dc-num-sections" type="number" min="0" step="1" class="num-input" /></div>
+              <div class="field"><label for="dc-thickness">thickness</label><input id="dc-thickness" type="text" list="dl-thickness" placeholder="20.0" class="num-input" /></div>
+              <div class="field"><label for="dc-resolution">resolution</label><input id="dc-resolution" type="text" list="dl-resolution" placeholder="0.46" class="num-input" /></div>
+              <div class="field"><label for="dc-series-types">series_types</label><input id="dc-series-types" type="text" list="dl-series-types" placeholder="Nissl; Fluoro" /></div>
+            </div>
+            <div id="dc-injections" class="inj-list"></div>
+          </div>
+          <datalist id="dl-thickness">
+            <option value="20.0"></option>
+            <option value="40.0"></option>
+            <option value="10.0"></option>
+          </datalist>
+          <datalist id="dl-resolution">
+            <option value="0.46"></option>
+            <option value="0.92"></option>
+            <option value="0.5"></option>
+            <option value="1.0"></option>
+          </datalist>
+          <datalist id="dl-series-types">
+            <option value="Nissl; Fluoro"></option>
+            <option value="Nissl; Immunohistochemistry"></option>
+            <option value="Nissl; Myelin; Fluoro"></option>
+            <option value="STP"></option>
+            <option value="Fluoro"></option>
+          </datalist>
+          <datalist id="dl-construct">
+            <option value="CTb"></option>
+            <option value="AAV-tdTOM"></option>
+            <option value="AAV-GFP"></option>
+            <option value="BDA 10K"></option>
+            <option value="FB"></option>
+            <option value="DY"></option>
+            <option value="Rabies mutant"></option>
+            <option value="rAAV2-R"></option>
+            <option value="rAAV2-G"></option>
+            <option value="AAV2-G"></option>
+            <option value="AAV2-R"></option>
+            <option value="AAV3-G"></option>
+            <option value="AAV8-Y"></option>
+            <option value="RV-G"></option>
+            <option value="RV-R"></option>
+            <option value="Mixture"></option>
+          </datalist>
+        </div>
+
+        <!-- STEP 4: SECTIONS & HIDE SECTIONS -->
+        <div id="step-sections" class="card">
+          <div class="card-header">
+            <div class="title-block">
+              <span class="step-pill">Step 4</span>
+              <div>
+                <h2>Sections &mdash; Visual QA &amp; Hide</h2>
+                <p id="sec-stats" class="muted small"></p>
+              </div>
+            </div>
+            <div class="action-row">
+              <input id="hide-range-input" type="text" class="compact-input" placeholder="Hide numbers or ranges: 1-5, 37, 40" />
+              <button id="btn-hide-range" class="btn btn-secondary btn-sm">Hide</button>
+              <button id="btn-unhide-all" class="btn btn-ghost btn-sm">Unhide All</button>
+            </div>
+          </div>
+
+          <div class="table-toolbar">
+            <input id="sec-search" type="text" class="compact-input" placeholder="Search section # or filename..." />
+            <label class="checkbox"><input id="sec-only-hidden" type="checkbox" /> Show hidden only</label>
+            <div class="action-row pager" style="margin-left:auto;">
+              <button id="btn-prev-page" class="btn btn-ghost btn-sm">&larr;</button>
+              <span id="page-info" class="small muted">Page 1</span>
+              <button id="btn-next-page" class="btn btn-ghost btn-sm">&rarr;</button>
+            </div>
+          </div>
+
+          <div class="table-scroll">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th style="width:76px;">Sec #</th>
+                  <th style="width:68px;">Thumb</th>
+                  <th>Image &amp; Thumbnail Paths</th>
+                  <th style="width:140px;">Dimensions</th>
+                  <th style="width:72px;text-align:center;">Hide</th>
+                </tr>
+              </thead>
+              <tbody id="sec-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- STEP 5: SAVE / DOWNLOAD -->
+        <div id="step-save" class="card save-footer">
+          <div class="save-header">
+            <div class="title-block">
+              <span class="step-pill">Step 5</span>
+              <h2>Preview, Download &amp; Save</h2>
+            </div>
+            <div id="save-overwrite-hint" class="small muted"></div>
+          </div>
+
+          <div class="save-body">
+            <div class="form-grid grow">
+              <div class="field">
+                <label for="output-path">Seriesset JSON Output Path</label>
+                <div class="input-group">
+                  <input id="output-path" type="text" class="mono-input" />
+                  <button id="btn-browse-save" class="btn btn-ghost btn-sm">Browse</button>
+                </div>
+              </div>
+              <div class="field" id="dc-path-wrap">
+                <label for="dc-output-path">Datacard JSON Output Path</label>
+                <div class="input-group">
+                  <input id="dc-output-path" type="text" class="mono-input" />
+                  <button id="btn-browse-dc" class="btn btn-ghost btn-sm">Browse</button>
+                </div>
+              </div>
+            </div>
+            <div class="action-row save-actions">
+              <button id="btn-preview-json" class="btn btn-secondary">Preview JSON</button>
+              <button id="btn-download" class="btn btn-secondary">Download JSON</button>
+              <button id="btn-download-dc" class="btn btn-secondary">Download Datacard</button>
+              <button id="btn-save" class="btn btn-primary">Save Files</button>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- DIRECTORY BROWSER MODAL -->
+  <div id="modal-browser" class="modal hidden">
+    <div class="modal-backdrop"></div>
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <h3 id="browser-title">Select Folder</h3>
+        <button class="btn btn-ghost btn-sm" id="browser-close">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div class="input-group">
+          <input id="browser-path-input" type="text" class="mono-input" />
+          <button id="browser-go" class="btn btn-secondary btn-sm">Go</button>
+          <button id="browser-up" class="btn btn-ghost btn-sm">Up</button>
+        </div>
+        <div id="browser-roots" class="chip-row"></div>
+        <div id="browser-list" class="browser-list"></div>
+      </div>
+      <div class="modal-footer">
+        <span id="browser-summary" class="small muted"></span>
+        <div class="action-row">
+          <button id="browser-cancel" class="btn btn-ghost">Cancel</button>
+          <button id="browser-select-current" class="btn btn-primary">Use This Folder</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- JSON PREVIEW MODAL -->
+  <div id="modal-preview" class="modal hidden">
+    <div class="modal-backdrop"></div>
+    <div class="modal-dialog modal-lg">
+      <div class="modal-header">
+        <div class="action-row">
+          <h3>Preview JSON</h3>
+          <button id="pv-tab-seriesset" class="btn btn-primary btn-sm">Seriesset JSON</button>
+          <button id="pv-tab-datacard" class="btn btn-ghost btn-sm">Datacard JSON</button>
+        </div>
+        <button class="btn btn-ghost btn-sm" id="pv-close">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div id="pv-path" class="small muted mono-text"></div>
+        <pre id="pv-code" class="code-view"></pre>
+      </div>
+      <div class="modal-footer">
+        <button id="pv-copy" class="btn btn-secondary">Copy</button>
+        <div class="action-row">
+          <button id="pv-cancel" class="btn btn-ghost">Close</button>
+          <button id="pv-save" class="btn btn-primary">Save Files</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- THUMBNAIL LIGHTBOX MODAL -->
+  <div id="modal-lightbox" class="modal hidden">
+    <div class="modal-backdrop"></div>
+    <div class="modal-dialog modal-lg">
+      <div class="modal-header">
+        <div>
+          <h3 id="lb-title">Section Preview</h3>
+          <div id="lb-sub" class="small muted"></div>
+        </div>
+        <div class="action-row">
+          <span id="lb-hidden-badge" class="badge badge-warn hidden">Hidden</span>
+          <button class="btn btn-ghost btn-sm" id="lb-close">&times;</button>
+        </div>
+      </div>
+      <div class="modal-body">
+        <div class="lb-stage">
+          <img id="lb-img" class="lb-img" alt="Section thumbnail preview" />
+          <div id="lb-missing" class="muted hidden">Thumbnail file not found on disk (preview unavailable).</div>
+        </div>
+        <div id="lb-meta" class="small muted mono-text"></div>
+      </div>
+      <div class="modal-footer">
+        <div class="action-row">
+          <button id="lb-prev" class="btn btn-secondary">&larr; Prev</button>
+          <button id="lb-next" class="btn btn-secondary">Next &rarr;</button>
+          <span class="small muted">Keys: &larr; / &rarr; nav, H toggle hide, Esc close</span>
+        </div>
+        <div class="action-row">
+          <button id="lb-toggle-hide" class="btn btn-secondary">Hide Section</button>
+          <button id="lb-done" class="btn btn-ghost">Close</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="/app.js"></script>
+</body>
+</html>

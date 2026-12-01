@@ -1,0 +1,66 @@
+{
+  "orientation": "sagittal",
+  "species": "mouse",
+  "bitdepth": 8,
+  "thickness": 20,
+  "nchannels": 3,
+  "resx": 0.92,
+  "resy": 0.92,
+  "series": [
+    {
+      "name": "IHC",
+      "seriesID": 9,
+      "match": {
+        "regex": "-(?:IHC|I)\\d+[-_].*_lossy\\.jp2$",
+        "target": "name"
+      },
+      "sectionRegex": "_(\\d+)_lossy\\.jp2$"
+    },
+    {
+      "name": "HE",
+      "seriesID": 8,
+      "match": {
+        "regex": "-(?:HE|H)\\d+[-_].*_lossy\\.jp2$",
+        "target": "name"
+      },
+      "sectionRegex": "_(\\d+)_lossy\\.jp2$"
+    },
+    {
+      "name": "Fluoro",
+      "seriesID": 3,
+      "bitdepth": 12,
+      "match": {
+        "regex": "-F\\d+[-_].*_lossy\\.jp2$",
+        "target": "name"
+      },
+      "sectionRegex": "_(\\d+)_lossy\\.jp2$"
+    },
+    {
+      "name": "Myelin",
+      "seriesID": 2,
+      "match": {
+        "regex": "-(?:My|M)\\d+[-_].*_lossy\\.jp2$",
+        "target": "name"
+      },
+      "sectionRegex": "_(\\d+)_lossy\\.jp2$"
+    },
+    {
+      "name": "Nissl",
+      "seriesID": 1,
+      "match": {
+        "regex": "-N\\d+[-_].*_lossy\\.jp2$",
+        "target": "name"
+      },
+      "sectionRegex": "_(\\d+)_lossy\\.jp2$"
+    },
+    {
+      "name": "C",
+      "seriesID": 6,
+      "match": {
+        "regex": "-C\\d+[-_].*_lossy\\.jp2$",
+        "target": "name"
+      },
+      "sectionRegex": "_(\\d+)_lossy\\.jp2$"
+    }
+  ]
+}
