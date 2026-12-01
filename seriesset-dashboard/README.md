@@ -5,7 +5,7 @@ Simple web dashboard for generating BrainViewer `seriesset*.json` files from int
 ## Run
 
 ```bash
-cd /home/someshbalani/somesh/seriessetGen/seriesset-dashboard
+cd /path/to/seriessetGen/seriesset-dashboard
 python3.8 server.py --port 8765
 ```
 
