@@ -3,6 +3,17 @@ __pycache__/
 *.bak
 *.report.json
 .DS_Store
-
-# Optional: uncomment if you don't want generated outputs committed
-# seriesset-dashboard/outputs/*.json
+seriesset-dashboard/outputs/*.json
+seriesset-dashboard/outputs/
+*.tmp
+seriessetJSON/
+datacardsJSON/
+*.log
+.venv/
+venv/
+.pytest_cache/
+.vscode/
+.idea/
+*.swp
+*.swo
+Thumbs.db
