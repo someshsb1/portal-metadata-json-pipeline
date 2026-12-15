@@ -17,3 +17,4 @@ venv/
 *.swp
 *.swo
 Thumbs.db
+input_csv/

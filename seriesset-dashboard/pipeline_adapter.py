@@ -925,13 +925,24 @@ def validate_datacard(card: Dict[str, Any]) -> None:
     internal_id = card.get("internal_id")
     if not isinstance(internal_id, str) or not internal_id.strip():
         raise ValueError("Datacard internal_id must be a nonempty string")
-    for key in ("thickness", "series_types", "resolution"):
+    for key in (
+        "thickness", "series_types", "resolution",
+        "species", "orientation", "project",
+        "driver", "reporter", "cell_line", "cell_type", "genotype", "notes", "sex", "collab_id",
+        "organ", "compartment_name", "in_skull", "mri", "in_vivo_mri", "ex_vivo_mri", "ct", "viewer_3d_url",
+    ):
         val = card.get(key)
         if val is not None and not isinstance(val, str):
             raise ValueError(f"Datacard {key} must be a string or null")
     num_sec = card.get("num_sections")
     if num_sec is not None and (type(num_sec) is not int or num_sec < 0):
         raise ValueError("Datacard num_sections must be a nonnegative integer or null")
+    age_val = card.get("age")
+    if age_val is not None:
+        if isinstance(age_val, bool) or (not isinstance(age_val, (int, float, str))):
+            raise ValueError("Datacard age must be a nonnegative number, string, or null")
+        if isinstance(age_val, (int, float)) and age_val < 0:
+            raise ValueError("Datacard age must be a nonnegative number or null")
 
     indices = set()
     for key in card:
